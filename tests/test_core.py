@@ -2,6 +2,7 @@
 import asyncio
 from argparse import Namespace
 from datetime import timedelta
+from unittest.mock import AsyncMock, patch
 
 from aiostandalone import StandaloneApplication
 from antismash_models import AsyncJob as Job
@@ -9,7 +10,16 @@ import fakeredis.aioredis as fakeredis
 import pytest
 from antismash_models.utils import now
 
-from antismash_bouncer import core
+from antismash_bouncer import core, database
+
+
+@pytest.mark.asyncio
+async def test_database_connection_has_service_name(app):
+    app['db_conf'] = database.DatabaseConfig('redis://127.0.0.1:16380/0')
+    with patch.object(database.Redis, 'from_url', new_callable=AsyncMock) as connect:
+        await database.init_db(app)
+    connect.assert_awaited_once_with('redis://127.0.0.1:16380/0', encoding='utf-8',
+                                    decode_responses=True, client_name='fake-bouncer')
 
 @pytest.fixture
 def loop() -> asyncio.AbstractEventLoop:

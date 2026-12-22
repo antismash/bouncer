@@ -6,7 +6,7 @@ from redis.asyncio import Redis
 
 class DatabaseConfig:
     """Class collecting all the database-related configuraion"""
-    __slots__ = ('uri')
+    __slots__ = ('uri', )
 
     def __init__(self, uri: str):
         self.uri = uri
@@ -34,6 +34,7 @@ async def init_db(app: StandaloneApplication):
         conf.uri,
         encoding='utf-8',
         decode_responses=True,
+        client_name=app['run_conf'].name,
     )
     app['engine'] = engine
 
