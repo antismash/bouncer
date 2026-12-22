@@ -1,12 +1,13 @@
 """Tests for the core application logic"""
 import asyncio
 from argparse import Namespace
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from aiostandalone import StandaloneApplication
 from antismash_models import AsyncJob as Job
 import fakeredis.aioredis as fakeredis
 import pytest
+from antismash_models.utils import now
 
 from antismash_bouncer import core
 
@@ -92,7 +93,7 @@ async def test_process_waitlists(app):
 
     # Generate some fake timestamps in the past
     for j in fake_jobs:
-        ts = (datetime.utcnow() - timedelta(minutes=5))
+        ts = now() - timedelta(minutes=5)
         j.added = ts
         j.last_changed = ts
         await j.commit()

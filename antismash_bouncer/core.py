@@ -1,6 +1,5 @@
 """Core application logic"""
 import asyncio
-from datetime import datetime
 from typing import cast
 
 from aiostandalone import StandaloneApplication
@@ -46,8 +45,7 @@ async def process_waitlists(app: StandaloneApplication, conf: "RunConfig", db: R
         if count < conf.max_jobs:
             await db.rpoplpush(wl, queue)
 
-            now = datetime.utcnow()
-            job.last_changed = now
+            job.changed()
             job.trace.append(conf.name)
             await job.commit()
             app.logger.debug("Admitting job %s from waitlist %s", job.job_id, wl)
