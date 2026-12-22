@@ -4,10 +4,10 @@ from argparse import Namespace
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
-from aiostandalone import StandaloneApplication
-from antismash_models import AsyncJob as Job
 import fakeredis.aioredis as fakeredis
 import pytest
+from aiostandalone import StandaloneApplication
+from antismash_models import AsyncJob as Job
 from antismash_models.utils import now
 
 from antismash_bouncer import core, database
@@ -35,7 +35,7 @@ def db():
 
 @pytest.fixture
 def app(db, loop):
-    args = Namespace(interval=5, max_jobs=1, name='fake-bouncer', prefix='fake:waiting:')
+    args = Namespace(interval=5, max_jobs=1, max_target_jobs=50, name='fake-bouncer', prefix='fake:waiting:')
     conf = core.RunConfig.from_argparse(args)
     app = StandaloneApplication(loop=loop)
     app['engine'] = db
@@ -76,7 +76,6 @@ async def setup_fake_jobs(db):
 
 @pytest.mark.asyncio
 async def test_count_identifiers_in_queue(app):
-    conf = app['run_conf']
     db = app['engine']
     queue = "fake:queued"
 
@@ -114,7 +113,7 @@ async def test_process_waitlists(app):
 
     before_times = [j.last_changed for j in fake_jobs]
 
-    await core.process_waitlists(conf, db)
+    await core.process_waitlists(app, conf, db)
 
     assert await core.count_identifiers_in_queue(db, 'alice@example.org', 'fake:queued') == 1
     assert await db.llen("fake:queued") == 1
