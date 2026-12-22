@@ -21,7 +21,7 @@ async def process_waitlists(app: StandaloneApplication, conf: "RunConfig", db: R
     """ Process the wait lists """
     waitlists = cast(list[str], await db.keys(f'{conf.prefix}*'))
     for wl in waitlists:
-        identifier = wl.split(':')[-1]
+        identifier = wl.removeprefix(conf.prefix)
 
         job_id = cast(str | None, await db.lindex(wl, -1))
         if not job_id:
