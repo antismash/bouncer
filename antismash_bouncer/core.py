@@ -1,6 +1,7 @@
 """Core application logic"""
 import asyncio
 from datetime import datetime
+from typing import cast
 
 from aiostandalone import StandaloneApplication
 from antismash_models.job import AsyncJob as Job
@@ -14,16 +15,16 @@ async def bounce(app: StandaloneApplication):
 
     while True:
         await process_waitlists(app, conf, db)
-        await asyncio.sleep(conf.interval)  # type: ignore  # mypy doesn't like dynamic slots
+        await asyncio.sleep(conf.interval)
 
 
 async def process_waitlists(app: StandaloneApplication, conf: "RunConfig", db: Redis):
     """ Process the wait lists """
-    waitlists = await db.keys('{}*'.format(conf.prefix))  # type: ignore  # dynamic slot
+    waitlists = cast(list[str], await db.keys(f'{conf.prefix}*'))
     for wl in waitlists:
         identifier = wl.split(':')[-1]
 
-        job_id = await db.lindex(wl, -1)
+        job_id = cast(str | None, await db.lindex(wl, -1))
         if not job_id:
             continue
 
@@ -41,23 +42,23 @@ async def process_waitlists(app: StandaloneApplication, conf: "RunConfig", db: R
             app.logger.debug("Target queue has %s jobs, not moving waitlisted job", target_queue_len)
             continue
 
-        count = await count_identifiers_in_queue(conf, db, identifier, queue)
-        if count < conf.max_jobs:  # type: ignore  # dynamic slot
+        count = await count_identifiers_in_queue(db, identifier, queue)
+        if count < conf.max_jobs:
             await db.rpoplpush(wl, queue)
 
             now = datetime.utcnow()
             job.last_changed = now
-            job.trace.append(conf.name)  # type: ignore  # dynamic slot
+            job.trace.append(conf.name)
             await job.commit()
             app.logger.debug("Admitting job %s from waitlist %s", job.job_id, wl)
         else:
             app.logger.debug("%s has too many jobs in queue to admit %s", identifier, job.job_id)
 
 
-async def count_identifiers_in_queue(conf, db, identifier, queue):
+async def count_identifiers_in_queue(db: Redis, identifier: str, queue: str):
     """Count how many jobs in the queue have the given identifier"""
     count = 0
-    for job_id in await db.lrange(queue, 0, -1):
+    for job_id in cast(list[str], await db.lrange(queue, 0, -1)):
         job = Job(db, job_id)
         await job.fetch()
         if job.email == identifier or job.ip_addr == identifier:
@@ -74,6 +75,11 @@ class RunConfig:
         'name',
         'prefix',
     ]
+    interval: int
+    max_jobs: int
+    max_target_jobs: int
+    name: str
+    prefix: str
 
     def __init__(self, **kwargs):
         for arg in self.__slots__:

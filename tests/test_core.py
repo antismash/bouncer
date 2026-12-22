@@ -74,12 +74,12 @@ async def test_count_identifiers_in_queue(app):
     for j in fake_jobs:
         await db.lpush(queue, j.job_id)
 
-    assert await core.count_identifiers_in_queue(conf, db, 'alice@example.org', queue) == 2
-    assert await core.count_identifiers_in_queue(conf, db, 'bob@example.org', queue) == 1
-    assert await core.count_identifiers_in_queue(conf, db, 'chuck@example.org', queue) == 1
-    assert await core.count_identifiers_in_queue(conf, db, '123.123.123.234', queue) == 3
-    assert await core.count_identifiers_in_queue(conf, db, '123.123.123.235', queue) == 1
-    assert await core.count_identifiers_in_queue(conf, db, 'eve@example.org', queue) == 0
+    assert await core.count_identifiers_in_queue(db, 'alice@example.org', queue) == 2
+    assert await core.count_identifiers_in_queue(db, 'bob@example.org', queue) == 1
+    assert await core.count_identifiers_in_queue(db, 'chuck@example.org', queue) == 1
+    assert await core.count_identifiers_in_queue(db, '123.123.123.234', queue) == 3
+    assert await core.count_identifiers_in_queue(db, '123.123.123.235', queue) == 1
+    assert await core.count_identifiers_in_queue(db, 'eve@example.org', queue) == 0
 
 
 @pytest.mark.asyncio
@@ -105,11 +105,11 @@ async def test_process_waitlists(app):
 
     await core.process_waitlists(conf, db)
 
-    assert await core.count_identifiers_in_queue(conf, db, 'alice@example.org', 'fake:queued') == 1
+    assert await core.count_identifiers_in_queue(db, 'alice@example.org', 'fake:queued') == 1
     assert await db.llen("fake:queued") == 1
-    assert await core.count_identifiers_in_queue(conf, db, 'bob@example.org', 'fake:legacy') == 1
+    assert await core.count_identifiers_in_queue(db, 'bob@example.org', 'fake:legacy') == 1
     assert await db.llen("fake:legacy") == 1
-    assert await core.count_identifiers_in_queue(conf, db, 'chuck@example.org', 'fake:slow') == 1
+    assert await core.count_identifiers_in_queue(db, 'chuck@example.org', 'fake:slow') == 1
     assert await db.llen("fake:slow") == 1
 
     assert await db.llen('fake:waiting:alice@example.org') == 1
